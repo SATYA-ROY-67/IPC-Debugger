@@ -182,21 +182,32 @@ function formatTimeWithMs(timestamp) {
 }
 
 function updateStats() {
-async function updateStats() {
-  try {
-    const res = await fetch('http://localhost:5000/api/stats');
-    const data = await res.json();
+  // calculate stats from local state
+  const totalEvents = state.events.length;
 
-    document.getElementById('total-events').textContent = data.totalEvents;
-    document.getElementById('active-processes').textContent = data.activeProcesses;
-    document.getElementById('avg-latency').textContent = data.avgLatency + 'ms';
-    document.getElementById('active-issues').textContent = data.activeIssues;
-    document.getElementById('issue-count').textContent = data.activeIssues + ' active';
-  } catch (err) {
-    console.error('Stats fetch failed', err);
-  }
+  const activeProcesses = state.processes.filter(
+    p => p.status === 'running'
+  ).length;
+
+  const avgLatency = totalEvents > 0
+    ? (
+        state.events.reduce((sum, e) => sum + e.latency, 0) / totalEvents
+      ).toFixed(1)
+    : 0;
+
+  const activeIssues = state.issues.filter(
+    i => !i.resolved
+  ).length;
+
+  // update UI
+  document.getElementById('total-events').textContent = totalEvents;
+  document.getElementById('active-processes').textContent = activeProcesses;
+  document.getElementById('avg-latency').textContent = avgLatency + 'ms';
+  document.getElementById('active-issues').textContent = activeIssues;
+  document.getElementById('issue-count').textContent =
+    activeIssues + ' active';
 }
-}
+
 
 function renderEventList() {
   const container = document.getElementById('event-list');
